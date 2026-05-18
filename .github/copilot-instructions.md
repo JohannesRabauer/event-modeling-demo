@@ -2,20 +2,24 @@
 
 ## Repository state and commands
 
-This repository is currently **documentation-first**. At the moment there is no checked-in application scaffold or build file such as `pom.xml`, `build.gradle`, `package.json`, or `Makefile`.
+This repository is a **Maven-based Spring Boot application** with a Vaadin UI, JDBC persistence, Flyway migrations, and PostgreSQL as the primary runtime database.
 
-- **Build:** no build command exists yet
-- **Test:** no test command exists yet
-- **Lint:** no lint command exists yet
-- **Run a single test:** not available yet
+- **Build/package:** `./mvnw package`
+- **Test:** `./mvnw test`
+- **Run a single test class:** `./mvnw -Dtest=OrderApplicationServiceTest test`
+- **Run the app:** `./mvnw spring-boot:run`
 
-Before suggesting implementation commands, check whether the Java application skeleton has been added and prefer the actual project-local command set that exists in the repo at that time.
+For local runtime dependencies, start PostgreSQL with:
+
+```bash
+docker compose up -d postgres
+```
 
 ## High-level architecture
 
 The intended system architecture is defined across the repository docs rather than in code:
 
-- `README.md` describes the product context: a live-coded **food delivery app** that demonstrates **Event Modeling**, **Event Sourcing**, **DDD**, and **CQRS-style projections** using **Java, Spring Boot, Vaadin, PostgreSQL, and Maven**.
+- `README.md` describes the product context and the current developer commands.
 - `docs/PRD.md` captures product scope, business goals, commands, events, business rules, and MVP boundaries.
 - `docs/SPEC.md` is the most implementation-oriented source of truth. It defines the big picture: a single deployable Java application with a write side centered on one `Order` aggregate, an append-only event store, projection updaters, and UI reads from projections rather than aggregate replay.
 - `docs/arc42.adoc` documents the same architecture in arc42 form.
@@ -63,6 +67,11 @@ When those servers are available in the session, prefer them for UI verification
 ## Existing documentation to treat as source material
 
 - `README.md` for product framing and live-coding context
+- `AGENTS.md` for specification, architecture, documentation, and workflow conventions
+- `docs/PRD.md` for product requirements
+- `docs/SPEC.md` for implementation direction
+- `docs/arc42.adoc` for architecture structure and terminology
+ding context
 - `AGENTS.md` for specification, architecture, documentation, and workflow conventions
 - `docs/PRD.md` for product requirements
 - `docs/SPEC.md` for implementation direction

@@ -2,6 +2,8 @@
 
 [![Live Coding Session Thumbnail](https://img.youtube.com/vi/9Tt33UZYA6M/maxresdefault.jpg)](https://youtube.com/live/9Tt33UZYA6M)
 
+This repository now contains the initial implementation of the **food-delivery** demo application in package `dev.rabauer.fooddelivery`.
+
 ## About
 
 This repository is the base for the live-coding session **"Event Modeling and Event Sourcing with AI - Building a Java App Live"**.
@@ -37,5 +39,55 @@ The live-coded application uses:
 - **Vaadin**
 - **PostgreSQL**
 - **Maven**
+
+## Running the application
+
+Start PostgreSQL:
+
+```bash
+docker compose up -d postgres
+```
+
+Run the application:
+
+```bash
+./mvnw spring-boot:run
+```
+
+Open:
+
+- UI: [http://localhost:8080](http://localhost:8080)
+- REST API: [http://localhost:8080/api/orders](http://localhost:8080/api/orders)
+
+## Build and test
+
+Run the full test suite:
+
+```bash
+./mvnw test
+```
+
+Run a single test class:
+
+```bash
+./mvnw -Dtest=OrderApplicationServiceTest test
+```
+
+Package the application:
+
+```bash
+./mvnw package
+```
+
+## Current implementation
+
+The initial implementation follows the documented event-sourced architecture:
+
+- `Order` is the main aggregate
+- domain changes are written to `event_store`
+- UI and API reads come from projection tables
+- the main workflow covers placement, preparation, courier assignment, pickup, and delivery
+
+Flyway creates the event store and projection tables automatically at startup.
 
 Feel free to clone this repository and follow along!
