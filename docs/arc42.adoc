@@ -1,0 +1,449 @@
+= arc42: Event-Sourced Food Delivery Demo App
+:toc:
+:toclevels: 3
+:sectnums:
+
+== 1. Introduction and Goals
+
+=== Requirements Overview
+
+The system is a food delivery demo application used to demonstrate:
+
+* Event Modeling as the design method
+* Event Sourcing as the persistence model
+* DDD-style aggregate design
+* CQRS-style projections for UI queries
+* AI-assisted development in a real Java application
+
+The application models an order lifecycle similar to Uber Eats or DoorDash:
+
+* place order
+* start preparation
+* assign courier
+* pick up order
+* deliver order
+
+All business changes are persisted as immutable domain events. Current state is derived by replaying events for the write model and by querying projections for the read model.
+
+=== Quality Goals
+
+[cols="1,3"]
+|===
+|Priority |Quality Goal
+
+|1
+|Clarity of architecture. The system should make Event Modeling and Event Sourcing easy to understand during a live-coding session.
+
+|2
+|Correctness of workflow rules. Invalid transitions must be rejected explicitly and valid transitions must emit the correct events.
+
+|3
+|Traceability. It must be possible to inspect how the current order state was derived from past events.
+
+|4
+|Simplicity. The implementation should prefer a straightforward design over production-grade complexity.
+
+|5
+|Extensibility. The design should allow future additions such as cancellation, more events, and asynchronous projections.
+|===
+
+=== Stakeholders
+
+[cols="1,2,3"]
+|===
+|Role |Name / Group |Expectation
+
+|Product owner / presenter
+|Johannes Rabauer
+|A clear demo app that supports live coding and communicates the architecture well.
+
+|Domain and architecture expert
+|Adam Dymitruk (@adymitruk)
+|A faithful example of Event Modeling and event-driven design concepts.
+
+|Developers
+|Java and backend developers
+|A realistic, readable implementation of Event Sourcing and projections.
+
+|Architects / learners
+|DDD, CQRS, and Event Modeling learners
+|An understandable end-to-end example with explicit tradeoffs.
+|===
+
+== 2. Architecture Constraints
+
+=== Technical Constraints
+
+* Java
+* Spring Boot
+* Vaadin
+* PostgreSQL
+* Maven
+
+=== Conceptual Constraints
+
+* Business changes are stored as immutable events.
+* Aggregate state is rebuilt from event history.
+* UI queries use projections instead of aggregate replay.
+* The application remains a single deployable unit for MVP simplicity.
+* The design optimizes for explanation and learning, not for distributed-system scale.
+
+== 3. System Scope and Context
+
+=== Business Context
+
+[cols="1,2,2"]
+|===
+|Actor / System |Interaction |Purpose
+
+|User
+|Uses the UI to place orders and progress them through the workflow
+|Drives the demo scenario
+
+|Demo application
+|Validates commands, emits events, updates projections
+|Core business system
+
+|PostgreSQL
+|Stores event stream and read-model tables
+|Persistence
+|===
+
+=== Technical Context
+
+[source,text]
+----
+User
+  -> Vaadin UI
+  -> Spring Boot application
+     -> Command handling / Order aggregate
+     -> Event store
+     -> Projection updaters
+  -> PostgreSQL
+----
+
+== 4. Solution Strategy
+
+The architecture follows these key decisions:
+
+* Use a single `Order` aggregate as the primary write-side consistency boundary.
+* Represent all business facts as immutable events such as `OrderPlaced` and `OrderDelivered`.
+* Reconstruct aggregate state by replaying events ordered by aggregate sequence number.
+* Store current-state views in projections for simple UI queries.
+* Keep projections synchronous in the MVP to reduce operational complexity.
+* Use Vaadin views to expose both workflow actions and event history.
+
+== 5. Building Block View
+
+=== Level 1
+
+The system consists of these major building blocks:
+
+* UI
+* Application layer
+* Domain layer
+* Infrastructure layer
+* Database
+
+=== Level 2
+
+==== UI
+
+Responsibilities:
+
+* show list of orders
+* show order details and history
+* trigger commands
+* display validation errors
+
+Main elements:
+
+* Orders list view
+* Order details view
+* Order creation form
+
+==== Application Layer
+
+Responsibilities:
+
+* accept UI commands
+* orchestrate aggregate loading and saving
+* call projection updaters after event persistence
+
+Main elements:
+
+* command handlers or application services
+* transaction boundaries
+
+==== Domain Layer
+
+Responsibilities:
+
+* enforce business rules
+* decide which events are emitted
+* rebuild state from past events
+
+Main elements:
+
+* `Order` aggregate
+* command types
+* event types
+* status model
+* domain exceptions
+
+==== Infrastructure Layer
+
+Responsibilities:
+
+* persist events
+* load event streams
+* update read models
+* integrate with PostgreSQL
+
+Main elements:
+
+* event store implementation
+* projection updater(s)
+* repository adapters
+
+==== Database
+
+Responsibilities:
+
+* persist append-only event stream
+* persist read-model tables for UI queries
+
+Main elements:
+
+* `event_store`
+* `orders_projection`
+* `order_event_history`
+
+=== Level 3: Order Aggregate
+
+The `Order` aggregate contains:
+
+* identity: `orderId`
+* current status
+* order attributes
+* assigned courier information
+* timestamps relevant to workflow progression
+* version derived from event sequence
+
+The aggregate exposes command-handling methods and event-application methods.
+
+== 6. Runtime View
+
+=== Scenario 1: Place Order
+
+1. User submits the create-order form.
+2. UI sends `PlaceOrder`.
+3. Application layer loads the event stream for the `orderId`.
+4. Aggregate is reconstructed from zero or more events.
+5. Aggregate validates the command.
+6. Aggregate emits `OrderPlaced`.
+7. Event is appended to `event_store`.
+8. Projection updater inserts the row into `orders_projection`.
+9. Projection updater inserts history into `order_event_history`.
+10. UI reloads from the projection and shows the new order.
+
+=== Scenario 2: Start Preparation
+
+1. User triggers `StartPreparation`.
+2. Application loads the order event stream.
+3. Aggregate replays past events and checks current status.
+4. If status is `PLACED`, aggregate emits `PreparationStarted`.
+5. Event is persisted.
+6. Projection is updated to status `PREPARING`.
+7. UI reflects the new state.
+
+=== Scenario 3: Assign Courier, Pick Up, Deliver
+
+The same pattern applies:
+
+1. load event stream
+2. rebuild aggregate
+3. validate command against current state
+4. emit one event
+5. append event
+6. update projections
+7. refresh UI
+
+Invalid transitions fail with explicit domain errors and are shown in the UI.
+
+== 7. Deployment View
+
+=== MVP Deployment
+
+The MVP is deployed as one application plus one database.
+
+[source,text]
+----
+Browser
+  -> Spring Boot + Vaadin application
+      -> PostgreSQL
+----
+
+=== Deployment Characteristics
+
+* simple local setup
+* easy to run during live coding
+* no external messaging infrastructure required
+* no distributed components required
+
+== 8. Crosscutting Concepts
+
+=== Domain Model and Ubiquitous Language
+
+Important business concepts:
+
+* Order
+* Courier
+* Command
+* Event
+* Projection
+* Event history
+
+Important workflow events:
+
+* `OrderPlaced`
+* `PreparationStarted`
+* `CourierAssigned`
+* `OrderPickedUp`
+* `OrderDelivered`
+
+=== Event Sourcing
+
+* Events are append-only and immutable.
+* Aggregate state is not stored as the source of truth.
+* State is derived by replaying events in sequence order.
+* Optimistic concurrency is enforced by aggregate sequence numbers.
+
+=== CQRS-style Read Models
+
+* The UI reads from projection tables.
+* The write model is optimized for business correctness.
+* The read model is optimized for simple current-state queries and event-history display.
+
+=== Error Handling
+
+* Invalid workflow transitions are explicit domain errors.
+* No silent failures.
+* UI shows readable feedback for rejected commands.
+
+=== Persistence
+
+Recommended tables:
+
+* `event_store`
+* `orders_projection`
+* `order_event_history`
+
+`event_store` is append-only and contains:
+
+* aggregate id
+* aggregate type
+* sequence number
+* event type
+* event version
+* occurred timestamp
+* JSON payload
+
+=== Testing Strategy
+
+Focus on:
+
+* aggregate command tests
+* aggregate replay tests
+* projection updater tests
+* integration tests for persistence and UI-visible state
+
+== 9. Architecture Decisions
+
+[cols="1,4"]
+|===
+|Decision |Rationale
+
+|Use Event Sourcing
+|The app is explicitly meant to demonstrate business history, replay, and event-driven design.
+
+|Use a single `Order` aggregate for MVP
+|The core workflow centers around one consistency boundary and is easier to explain this way.
+
+|Use synchronous projection updates
+|This keeps the implementation simple and deterministic for the demo.
+
+|Use PostgreSQL for both event store and projections
+|One database is sufficient for MVP and lowers setup complexity.
+
+|Use Vaadin
+|It supports fast UI development in the Java stack used in the live session.
+|===
+
+== 10. Quality Requirements
+
+=== Quality Tree
+
+* Understandability
+** architecture is easy to explain
+** event flow is visible in the UI
+* Functional correctness
+** valid transitions succeed
+** invalid transitions fail clearly
+* Traceability
+** order history is inspectable
+** current state can be explained from events
+* Modifiability
+** new commands and events can be added without restructuring the whole system
+
+=== Quality Scenarios
+
+[cols="1,1,3"]
+|===
+|ID |Quality Goal |Scenario
+
+|QS-1
+|Understandability
+|A developer can inspect one order and understand which events created its current state.
+
+|QS-2
+|Correctness
+|If a user tries to deliver an order before pickup, the system rejects the command with a clear error.
+
+|QS-3
+|Traceability
+|A presenter can show the full event history for an order during the demo.
+
+|QS-4
+|Modifiability
+|A new event such as `OrderCancelled` can be added with localized changes to the aggregate, events, and projections.
+|===
+
+== 11. Risks and Technical Debt
+
+* Synchronous projections are simple but may become a bottleneck in larger systems.
+* Replay-from-zero on every command is fine for MVP but may later need snapshots.
+* The model intentionally ignores concerns such as payments and real-world dispatch complexity.
+* Using one application and one database keeps the demo simple but does not represent a fully scaled production topology.
+
+== 12. Glossary
+
+[cols="1,3"]
+|===
+|Term |Definition
+
+|Event Modeling
+|A method for designing systems around timelines of commands, events, views, and user interactions.
+
+|Event Sourcing
+|A persistence approach where state changes are stored as immutable events and current state is derived by replay.
+
+|Aggregate
+|A consistency boundary in the domain model that validates commands and emits events.
+
+|Projection
+|A read model derived from events for efficient querying and UI display.
+
+|CQRS
+|A pattern that separates write-side behavior from read-side views.
+|===
