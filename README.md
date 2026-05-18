@@ -6,7 +6,7 @@
 
 This repository is the base for the live-coding session **"Event Modeling and Event Sourcing with AI - Building a Java App Live"**.
 
-In this session, Johannes Rabauer builds a real Java application together with Adam Dymitruk, the creator of Event Modeling. The goal is to show how **Event Modeling**, **Event Sourcing**, and **AI-assisted development** work together in a practical backend application.
+In this session, Johannes Rabauer builds a real Java application together with [Adam Dymitruk (@adymitruk)](https://github.com/adymitruk), the creator of Event Modeling. The goal is to show how **Event Modeling**, **Event Sourcing**, and **AI-assisted development** work together in a practical backend application.
 
 📺 **Watch the live session:** [https://youtube.com/live/9Tt33UZYA6M](https://youtube.com/live/9Tt33UZYA6M)
 
@@ -39,4 +39,3 @@ The live-coded application uses:
 - **Maven**
 
 Feel free to clone this repository and follow along!
-
