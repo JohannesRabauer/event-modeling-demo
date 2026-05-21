@@ -20,6 +20,43 @@ Event Modeling is a technique for designing software systems by mapping out all 
 
 This approach makes it easy for developers, domain experts, and stakeholders to collaborate and understand how a system behaves end-to-end.
 
+## Demo Application
+
+The starter page has been replaced with a small **event-sourced food delivery application** based on the event model in the screenshot.
+
+It now supports the full flow shown there:
+
+- `WarehouseAdded`
+- `EmailVerified`
+- `OrderStarted`
+- `AddItemToOrder`
+- `FinalizeOrder`
+- `AddShippingInfoToOrder`
+- `DriverStartedRoute`
+- `DriverLocationUpdatedHeartbeat`
+- `DriverArrived`
+
+Every command appends a JSON event to a local file:
+
+```text
+data/event-store/events.ndjson
+```
+
+All read models on the screen are rebuilt from that file on every refresh:
+
+- current order projection
+- current route status
+- delivery efficiency report
+- monthly sales per area code
+
+## Running the Demo
+
+```bash
+mvn spring-boot:run
+```
+
+Then open `http://localhost:8080`.
+
 ## Live Coding Session
 
 In the live session, this repository is used to build a **food delivery application** inspired by systems like Uber Eats and DoorDash. Orders move through the system as immutable business events such as `OrderPlaced`, `PreparationStarted`, `CourierAssigned`, and `OrderDelivered`.
@@ -35,7 +72,7 @@ The live-coded application uses:
 - **Java**
 - **Spring Boot**
 - **Vaadin**
-- **PostgreSQL**
+- **Filesystem-backed event store for the demo**
 - **Maven**
 
 Feel free to clone this repository and follow along!
